@@ -1,58 +1,177 @@
+
+import sqlite3
 import smtplib
 import time
+
 from email.message import EmailMessage
+
+
+# ============================================================
+# 1. CONFIGURATION SMTP GMAIL
+# ============================================================
 
 SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = 587
-EMAIL = "patrickmisamu77@gmail.com"
 
-# ⚠️ Remplace les 16 x par TON mot de passe d'application (sans espaces)
-APP_PASSWORD = "szhwjbdzylyutxxa"   # ← MODIFIE ICI
+EMAIL = "patrickmisamu77@gmail.com"
+APP_PASSWORD = "xxxxxxxxxxxxxxxxxxx"
 
 DESTINATAIRE = "patrickmisamu77@gmail.com"
+
+
+# ============================================================
+# 2. CONFIGURATION DE L'APPLICATION
+# ============================================================
+
+DB_PATH = "keylog.db"
 INTERVALLE = 10
+
 compteur = 0
 
 
+# ============================================================
+# 3. GENERATION DU RAPPORT DE DIAGNOSTIC
+# ============================================================
+
+def generer_rapport():
+
+    with sqlite3.connect(DB_PATH) as conn:
+
+        cursor = conn.cursor()
+
+        rapport = []
+
+        for table in ("words", "keys"):
+
+            cursor.execute(f"""
+                SELECT COUNT(*), MAX(timestamp)
+                FROM {table}
+            """)
+
+            total, derniere_activite = cursor.fetchone()
+
+            rapport.append(
+                f"Table : {table}\n"
+                f"Nombre d'enregistrements : {total}\n"
+                f"Derniere activite : {derniere_activite}\n"
+            )
+
+    return "\n".join(rapport)
+
+
+# ============================================================
+# 4. CONSTRUCTION ET ENVOI DU MESSAGE
+# ============================================================
+
 def envoyer_mail(numero: int):
+
     msg = EmailMessage()
-    msg["Subject"] = f"Test automatique #{numero}"
+
+    msg["Subject"] = f"Rapport keylog.db #{numero}"
     msg["From"] = EMAIL
     msg["To"] = DESTINATAIRE
-    msg.set_content(
-        f"Ceci est le mail automatique numéro {numero}.\n"
-        f"Envoyé à {time.strftime('%Y-%m-%d %H:%M:%S')}."
+
+    contenu = (
+        f"RAPPORT AUTOMATIQUE keylog.db #{numero}\n"
+        f"{'=' * 40}\n\n"
+        f"Date : {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+        f"{generer_rapport()}"
     )
-    with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+
+    msg.set_content(contenu)
+
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as server:
+
         server.starttls()
+
         server.login(EMAIL, APP_PASSWORD)
+
         server.send_message(msg)
 
 
+# ============================================================
+# 5. PROGRAMME PRINCIPAL
+# ============================================================
+
 def main():
+
     global compteur
-    if APP_PASSWORD == "xxxxxxxxxxxxxxxx" or len(APP_PASSWORD) != 16:
-        print(f"❌ Modifie APP_PASSWORD (16 caractères, actuellement {len(APP_PASSWORD)}).")
+
+    # Vérification de la configuration
+    if (
+        EMAIL == "ton_adresse@gmail.com"
+        or APP_PASSWORD == "xxxxxxxxxxxxxxxx"
+        or DESTINATAIRE == "destinataire@gmail.com"
+    ):
+
+        print("[ERREUR] Configuration Gmail non renseignée.")
         return
 
-    print(f"🚀 Envoi toutes les {INTERVALLE}s vers {DESTINATAIRE}. Ctrl+C pour arrêter.")
-    try:
-        while True:
-            compteur += 1
-            try:
-                envoyer_mail(compteur)
-                print(f"✅ [{time.strftime('%H:%M:%S')}] Mail #{compteur} envoyé.")
-            except smtplib.SMTPAuthenticationError as e:
-                print(f"❌ Auth refusée : mot de passe invalide/révoqué. {e}")
-                return
-            except smtplib.SMTPException as e:
-                print(f"❌ Erreur SMTP au #{compteur} : {e}")
-            except Exception as e:
-                print(f"❌ Erreur inattendue : {e}")
-            time.sleep(INTERVALLE)
-    except KeyboardInterrupt:
-        print(f"\n🛑 Arrêt. {compteur} mail(s) envoyé(s).")
+    print("\n" + "=" * 50)
+    print("       SYSTEME DE RAPPORT AUTOMATIQUE")
+    print("=" * 50)
 
+    print(f"Base de données : {DB_PATH}")
+    print(f"Expéditeur      : {EMAIL}")
+    print(f"Destinataire    : {DESTINATAIRE}")
+    print(f"Intervalle      : {INTERVALLE} secondes")
+
+    print("=" * 50)
+    print("[INFO] Programme démarré.")
+    print("[INFO] Appuyez sur CTRL+C pour arrêter.")
+    print("=" * 50 + "\n")
+
+    try:
+
+        while True:
+
+            compteur += 1
+
+            try:
+
+                envoyer_mail(compteur)
+
+                print(
+                    f"[{time.strftime('%H:%M:%S')}] "
+                    f"[SUCCÈS] Rapport #{compteur} envoyé."
+                )
+
+            except smtplib.SMTPAuthenticationError:
+
+                print(
+                    "[ERREUR] Authentification Gmail refusée. "
+                    "Vérifiez le mot de passe d'application."
+                )
+
+                return
+
+            except smtplib.SMTPException as e:
+
+                print(f"[ERREUR SMTP] {e}")
+
+            except sqlite3.Error as e:
+
+                print(f"[ERREUR SQLITE] {e}")
+
+            except Exception as e:
+
+                print(f"[ERREUR INATTENDUE] {e}")
+
+            print(f"[INFO] Prochaine vérification dans {INTERVALLE}s.\n")
+
+            time.sleep(INTERVALLE)
+
+    except KeyboardInterrupt:
+
+        print("\n" + "=" * 50)
+        print("[ARRÊT] Programme interrompu par l'utilisateur.")
+        print(f"Rapports envoyés : {compteur}")
+        print("=" * 50)
+
+
+# ============================================================
+# 6. POINT D'ENTRÉE DU PROGRAMME
+# ============================================================
 
 if __name__ == "__main__":
     main()
